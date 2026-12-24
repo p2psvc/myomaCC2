@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}{{ heading }} · Patient History{% endblock %}
+{% block content %}
+  <div class="page-heading">
+    <div><p class="eyebrow">{{ patient.patient_number }} · {{ patient.last_name }}, {{ patient.first_name }}</p><h1>{{ heading }}</h1></div>
+    <a href="{% url 'patient_detail' patient.pk %}">Back to record</a>
+  </div>
+  <form method="post">
+    {% csrf_token %}
+    <section class="panel">
+      <h2>Visit details</h2>
+      {% if not form.fields.clinician.queryset %}
+        <p class="error">No active doctor profiles are configured. Ask a clinic administrator to add a doctor profile before recording visits.</p>
+      {% endif %}
+      {% if form.non_field_errors %}<div class="error">{{ form.non_field_errors }}</div>{% endif %}
+      <div class="form-grid compact-grid visit-grid">
+        {% for field in form %}
+          <div class="field {% if field.name != 'visit_date' and field.name != 'next_lab_check' and field.name != 'clinician' %}wide{% endif %}">
+            <label for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %} <span class="required">*</span>{% endif %}</label>
+            {{ field }}
+            {% for error in field.errors %}<span class="error">{{ error }}</span>{% endfor %}
+          </div>
+        {% endfor %}
+      </div>
+    </section>
+    <section class="panel">
+      <div class="section-heading"><div><h2>Medicines to deliver</h2><p class="muted">Enter each medicine on one line in the chart.</p></div><button class="button" type="button" id="add-medication">Add medicine</button></div>
+      {{ medication_forms.management_form }}
+      {% if medication_forms.non_form_errors %}<div class="error">{{ medication_forms.non_form_errors }}</div>{% endif %}
+      <div class="table-wrap medicine-form-wrap"><table class="medicine-form-table">
+        <thead><tr><th>Medicine</th><th>Dose</th><th>Route</th><th>Frequency</th><th>Duration</th><th>Instructions</th><th>Remove</th></tr></thead>
+        <tbody id="medication-forms">
+          {% for medication_form in medication_forms %}
+            <tr class="medication-row">
+              {% for field in medication_form.visible_fields %}
+                <td class="{% if field.name == 'DELETE' %}medication-delete{% endif %}">
+                  {% if forloop.first %}{{ medication_form.id }}{% endif %}
+                  {% if field.name == "DELETE" %}<label class="sr-only" for="{{ field.id_for_label }}">Remove this medicine</label>{% endif %}
+                  {{ field }}
+                  {% for error in field.errors %}<span class="error">{{ error }}</span>{% endfor %}
+                </td>
+              {% endfor %}
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table></div>
+      <template id="empty-medication-form">
+        <tr class="medication-row">
+          {% for field in medication_forms.empty_form.visible_fields %}
+            <td class="{% if field.name == 'DELETE' %}medication-delete{% endif %}">
+              {% if forloop.first %}{{ medication_forms.empty_form.id }}{% endif %}
+              {% if field.name == "DELETE" %}<label class="sr-only" for="{{ field.id_for_label }}">Remove this medicine</label>{% endif %}
+              {{ field }}
+            </td>
+          {% endfor %}
+        </tr>
+      </template>
+      <script>
+        (() => {
+          const addButton = document.getElementById("add-medication");
+          const forms = document.getElementById("medication-forms");
+          const total = document.getElementById("id_medications-TOTAL_FORMS");
+          const template = document.getElementById("empty-medication-form");
+          addButton.addEventListener("click", () => {
+            const index = Number(total.value);
+            const row = template.innerHTML.replaceAll("__prefix__", index);
+            forms.insertAdjacentHTML("beforeend", row);
+            total.value = index + 1;
+          });
+        })();
+      </script>
+    </section>
+    <div class="form-actions"><button class="button primary" type="submit">Save visit</button><a class="button secondary" href="{% url 'patient_detail' patient.pk %}">Cancel</a></div>
+  </form>
+{% endblock %}

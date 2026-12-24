@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Lab results · {{ patient.patient_number }}{% endblock %}
+{% block content %}
+  <div class="page-heading">
+    <div><p class="eyebrow">{{ patient.patient_number }} · {{ patient.last_name }}, {{ patient.first_name }}</p><h1>Lab results</h1></div>
+    <a href="{% url 'patient_detail' patient.pk %}">Back to patient</a>
+  </div>
+  <section class="panel">
+    <div class="section-heading"><div><h2>Upload a lab file</h2><p class="muted">Images and PDFs are stored as attachments. CSV/XLSX files are imported into the comparison table and kept as attachments.</p></div></div>
+    <form class="upload-form" method="post" enctype="multipart/form-data" action="{% url 'lab_upload' patient.pk %}">
+      {% csrf_token %}
+      <label class="field"><span>Lab image, PDF, CSV, or XLSX (max 10 MB)</span><input type="file" name="file" accept=".csv,.xlsx,.jpg,.jpeg,.png,.pdf" required></label>
+      <button class="button primary" type="submit">Upload file</button>
+    </form>
+    <p class="help">Spreadsheet columns: <code>test_name</code> and <code>value</code> are required; <code>unit</code>, <code>reference_range</code>, and <code>collected_at</code> are optional. Dates use YYYY-MM-DD.</p>
+  </section>
+  <section class="panel">
+    <div class="section-heading"><div><h2>Comparison sheet</h2><p class="muted">Each column is a collection date; each row is a test.</p></div>{% if rows %}<div class="button-row"><a class="button" href="{% url 'lab_export_xlsx' patient.pk %}">Download Excel</a><a class="button secondary" href="{% url 'lab_export' patient.pk %}">Download CSV</a></div>{% endif %}</div>
+    {% if rows %}
+      <div class="table-wrap"><table class="comparison-table">
+        <thead><tr><th>Test</th><th>Unit</th><th>Reference range</th>{% for lab_date in dates %}<th>{{ lab_date }}</th>{% endfor %}</tr></thead>
+        <tbody>{% for row in rows %}
+          <tr><th scope="row">{{ row.name }}</th><td>{{ row.unit|default:"—" }}</td><td>{{ row.reference_range|default:"—" }}</td>{% for value in row.values %}<td>{{ value|default:"—" }}</td>{% endfor %}</tr>
+        {% endfor %}</tbody>
+      </table></div>
+    {% else %}<p class="empty">No structured lab results yet. Upload a CSV or XLSX sheet to populate this comparison.</p>{% endif %}
+  </section>
+  <section class="panel">
+    <div class="section-heading"><h2>Files</h2></div>
+    {% if patient.lab_attachments.all %}
+      <ul class="file-list">{% for attachment in patient.lab_attachments.all %}
+        <li><a href="{% url 'attachment_download' attachment.pk %}">{{ attachment.original_name }}</a><span class="muted">Uploaded {{ attachment.uploaded_at|date:"Y-m-d H:i" }}</span></li>
+      {% endfor %}</ul>
+    {% else %}<p class="empty">No files uploaded yet.</p>{% endif %}
+  </section>
+{% endblock %}

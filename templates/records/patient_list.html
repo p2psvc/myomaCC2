@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Patients · Patient History{% endblock %}
+{% block content %}
+  <div class="page-heading">
+    <div><p class="eyebrow">PATIENT RECORDS</p><h1>Patients</h1></div>
+    <a class="button primary" href="{% url 'patient_create' %}">Register patient</a>
+  </div>
+  <form class="search-form" method="get">
+    <label class="sr-only" for="patient-search">Search by patient name, number, father or emergency contact, phone, or email</label>
+    <input id="patient-search" type="search" name="q" value="{{ query }}" placeholder="Name, patient number, father/contact, phone, or email">
+    <button class="button" type="submit">Search</button>
+    {% if query %}<a class="button secondary" href="{% url 'patient_list' %}">Clear</a>{% endif %}
+  </form>
+  <section class="panel">
+    {% if patients %}
+      <div class="table-wrap"><table>
+        <thead><tr><th>Patient number</th><th>Patient</th><th>Father / guardian</th><th>Emergency contact</th><th>Phone</th><th></th></tr></thead>
+        <tbody>{% for patient in patients %}
+          <tr>
+            <td>{{ patient.patient_number }}</td>
+            <td><a class="patient-result" href="{% url 'patient_detail' patient.pk %}"><strong>{{ patient.last_name }}, {{ patient.first_name }}</strong><span>{{ patient.date_of_birth|default:"DOB not recorded" }} · {% if patient.age != None %}Age {{ patient.age }}{% else %}Age —{% endif %}</span></a></td>
+            <td>{{ patient.father_name|default:"—" }}</td>
+            <td>{{ patient.emergency_contact|default:"—" }}</td>
+            <td>{{ patient.phone|default:"—" }}</td>
+            <td><a href="{% url 'patient_detail' patient.pk %}">Open</a></td>
+          </tr>
+        {% endfor %}</tbody>
+      </table></div>
+      {% if page.paginator.num_pages > 1 %}
+        <div class="pagination">
+          <span>Page {{ page.number }} of {{ page.paginator.num_pages }} · {{ page.paginator.count }} patients</span>
+          <div>
+            {% if page.has_previous %}<a class="button secondary" href="?q={{ query|urlencode }}&page={{ page.previous_page_number }}">Previous</a>{% endif %}
+            {% if page.has_next %}<a class="button secondary" href="?q={{ query|urlencode }}&page={{ page.next_page_number }}">Next</a>{% endif %}
+          </div>
+        </div>
+      {% endif %}
+    {% else %}<p class="empty">{% if query %}No matching patients found.{% else %}No patients registered yet.{% endif %}</p>{% endif %}
+  </section>
+{% endblock %}

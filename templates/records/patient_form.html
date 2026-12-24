@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}{{ heading }} · Patient History{% endblock %}
+{% block content %}
+  <div class="page-heading">
+    <div><p class="eyebrow">{% if patient %}{{ patient.patient_number }}{% else %}NEW RECORD{% endif %}</p><h1>{{ heading }}</h1></div>
+    {% if patient %}<a href="{% url 'patient_detail' patient.pk %}">Back to record</a>{% endif %}
+  </div>
+  <section class="panel">
+    <form method="post">
+      {% csrf_token %}
+      {% if form.non_field_errors %}<div class="error">{{ form.non_field_errors }}</div>{% endif %}
+      <div class="form-section">
+        <h2>Patient details</h2>
+        <div class="form-grid compact-grid">
+          {% for field in form %}
+            {% if field.name == "first_name" or field.name == "last_name" or field.name == "date_of_birth" or field.name == "father_name" or field.name == "sex" or field.name == "phone" or field.name == "email" %}
+              <div class="field">
+                <label for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %} <span class="required">*</span>{% endif %}</label>
+                {{ field }}
+                {% for error in field.errors %}<span class="error">{{ error }}</span>{% endfor %}
+              </div>
+            {% endif %}
+          {% endfor %}
+        </div>
+      </div>
+      <div class="form-section">
+        <h2>Contact and notes</h2>
+        <div class="form-grid compact-grid">
+          {% for field in form %}
+            {% if field.name == "emergency_contact" or field.name == "address" or field.name == "notes" %}
+              <div class="field {% if field.name == 'address' or field.name == 'notes' %}wide{% endif %}">
+                <label for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %} <span class="required">*</span>{% endif %}</label>
+                {{ field }}
+                {% for error in field.errors %}<span class="error">{{ error }}</span>{% endfor %}
+                {% if field.help_text %}<span class="help">{{ field.help_text }}</span>{% endif %}
+              </div>
+            {% endif %}
+          {% endfor %}
+        </div>
+      </div>
+      <div class="form-actions"><button class="button primary" type="submit">Save patient</button><a class="button secondary" href="{% url 'patient_list' %}">Cancel</a></div>
+    </form>
+  </section>
+{% endblock %}

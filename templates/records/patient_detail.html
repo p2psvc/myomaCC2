@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block title %}{{ patient.last_name }}, {{ patient.first_name }} · Patient History{% endblock %}
+{% block content %}
+  <div class="page-heading">
+    <div><p class="eyebrow">{{ patient.patient_number }}</p><h1>{{ patient.last_name }}, {{ patient.first_name }}</h1><p class="patient-subtitle">{% if patient.age != None %}Age {{ patient.age }}{% else %}Age not recorded{% endif %} · {{ patient.get_sex_display }}</p></div>
+    <div class="button-row">
+      <a class="button secondary" href="{% url 'patient_edit' patient.pk %}">Edit details</a>
+      <a class="button" href="{% url 'lab_comparison' patient.pk %}">Lab results</a>
+      <a class="button primary" href="{% url 'encounter_create' patient.pk %}">Record visit</a>
+    </div>
+  </div>
+  <section class="panel">
+    <div class="section-heading"><h2>Patient details</h2></div>
+    <dl class="detail-grid">
+      <div><dt>Date of birth</dt><dd>{{ patient.date_of_birth|default:"—" }}</dd></div>
+      <div><dt>Age</dt><dd>{% if patient.age != None %}{{ patient.age }} years{% else %}—{% endif %}</dd></div>
+      <div><dt>Father / guardian</dt><dd>{{ patient.father_name|default:"—" }}</dd></div>
+      <div><dt>Phone</dt><dd>{{ patient.phone|default:"—" }}</dd></div>
+      <div><dt>Email</dt><dd>{{ patient.email|default:"—" }}</dd></div>
+      <div class="wide"><dt>Emergency contact person</dt><dd>{{ patient.emergency_contact|default:"—" }}</dd></div>
+      <div class="wide"><dt>Address</dt><dd>{{ patient.address|linebreaksbr|default:"—" }}</dd></div>
+      <div class="wide"><dt>Notes</dt><dd>{{ patient.notes|linebreaksbr|default:"—" }}</dd></div>
+      <div><dt>Registered</dt><dd>{{ patient.created_at|date:"Y-m-d H:i" }}{% if patient.created_by %} by {{ patient.created_by.get_username }}{% endif %}</dd></div>
+      <div><dt>Last updated</dt><dd>{{ patient.updated_at|date:"Y-m-d H:i" }}{% if patient.updated_by %} by {{ patient.updated_by.get_username }}{% endif %}</dd></div>
+    </dl>
+  </section>
+  <section class="panel">
+    <div class="section-heading"><h2>Visit history</h2><a href="{% url 'encounter_create' patient.pk %}">Add visit</a></div>
+    {% if encounters %}
+      <div class="timeline">{% for visit in encounters %}
+        <article class="visit">
+          <div class="visit-heading"><h3>{{ visit.visit_date }}</h3><a href="{% url 'encounter_edit' patient.pk visit.pk %}">Edit visit</a></div>
+          <p class="muted">Interviewing doctor: {{ visit.clinician.display_name }} · Entered by {{ visit.created_by.get_username }} · Last updated {{ visit.updated_at|date:"Y-m-d H:i" }} by {{ visit.updated_by.get_username }}</p>
+          {% if visit.complaints %}<h4>Complaints</h4><p>{{ visit.complaints|linebreaksbr }}</p>{% endif %}
+          {% if visit.findings %}<h4>Findings</h4><p>{{ visit.findings|linebreaksbr }}</p>{% endif %}
+          {% if visit.assessment %}<h4>Assessment</h4><p>{{ visit.assessment|linebreaksbr }}</p>{% endif %}
+          {% if visit.treatment_changes %}<h4>Treatment / changes</h4><p>{{ visit.treatment_changes|linebreaksbr }}</p>{% endif %}
+          {% if visit.medications.all %}
+            <h4>Medicines</h4>
+            <div class="table-wrap"><table class="medicine-table">
+              <thead><tr><th>Medicine</th><th>Dose</th><th>Route</th><th>Frequency</th><th>Duration</th><th>Instructions</th></tr></thead>
+              <tbody>{% for medicine in visit.medications.all %}
+                <tr><th scope="row">{{ medicine.name }}</th><td>{{ medicine.dose|default:"—" }}</td><td>{{ medicine.route|default:"—" }}</td><td>{{ medicine.frequency|default:"—" }}</td><td>{{ medicine.duration|default:"—" }}</td><td>{{ medicine.instructions|default:"—" }}</td></tr>
+              {% endfor %}</tbody>
+            </table></div>
+          {% endif %}
+          {% if visit.plan %}<h4>Plan</h4><p>{{ visit.plan|linebreaksbr }}</p>{% endif %}
+          {% if visit.next_lab_check %}<p class="badge">Next lab check: {{ visit.next_lab_check }}</p>{% endif %}
+        </article>
+      {% endfor %}</div>
+    {% else %}<p class="empty">No visit history recorded.</p>{% endif %}
+  </section>
+  <section class="panel">
+    <div class="section-heading"><h2>Recent lab results</h2><a href="{% url 'lab_comparison' patient.pk %}">View comparison</a></div>
+    {% if recent_labs %}
+      <div class="table-wrap"><table>
+        <thead><tr><th>Date</th><th>Test</th><th>Result</th><th>Reference range</th></tr></thead>
+        <tbody>{% for result in recent_labs %}
+          <tr><td>{{ result.collected_at }}</td><td>{{ result.test_name }}</td><td>{{ result.value }} {{ result.unit }}</td><td>{{ result.reference_range|default:"—" }}</td></tr>
+        {% endfor %}</tbody>
+      </table></div>
+    {% else %}<p class="empty">No lab results recorded yet.</p>{% endif %}
+  </section>
+  <section class="panel">
+    <div class="section-heading"><h2>Record activity</h2></div>
+    {% if audit_events %}
+      <ul class="file-list">{% for event in audit_events %}
+        <li>
+          <span><strong>{{ event.get_action_display }}</strong>{% if event.actor %} by {{ event.actor.get_username }}{% endif %}{% if event.changed_fields %} · Fields: {{ event.changed_fields|join:", " }}{% endif %}</span>
+          <span class="muted">{{ event.created_at|date:"Y-m-d H:i:s" }}</span>
+        </li>
+      {% endfor %}</ul>
+    {% else %}<p class="empty">No activity recorded for this patient yet.</p>{% endif %}
+  </section>
+  <section class="panel">
+    <div class="section-heading"><h2>Lab attachments</h2><a href="{% url 'lab_comparison' patient.pk %}">Upload or manage</a></div>
+    {% if attachments %}
+      <ul class="file-list">{% for attachment in attachments %}
+        <li><a href="{% url 'attachment_download' attachment.pk %}">{{ attachment.original_name }}</a><span class="muted">Uploaded {{ attachment.uploaded_at|date:"Y-m-d H:i" }}</span></li>
+      {% endfor %}</ul>
+    {% else %}<p class="empty">No lab images or spreadsheets attached.</p>{% endif %}
+  </section>
+{% endblock %}
