@@ -1,0 +1,12 @@
+{$CLINIC_HOST:clinic.lan} {
+    tls internal
+
+    handle_path /static/* {
+        root * /srv/static
+        file_server
+    }
+
+    handle {
+        reverse_proxy app:8000
+    }
+}

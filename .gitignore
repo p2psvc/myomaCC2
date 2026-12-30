@@ -5,3 +5,9 @@ db.sqlite3
 .env
 media/
 staticfiles/
+.env.docker
+clinic-data/
+clinic-db/
+clinic-media/
+*.dump
+*.backup

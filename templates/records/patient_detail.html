@@ -2,39 +2,80 @@
 {% block title %}{{ patient.last_name }}, {{ patient.first_name }} · Patient History{% endblock %}
 {% block content %}
   <div class="page-heading">
-    <div><p class="eyebrow">{{ patient.patient_number }}</p><h1>{{ patient.last_name }}, {{ patient.first_name }}</h1><p class="patient-subtitle">{% if patient.age != None %}Age {{ patient.age }}{% else %}Age not recorded{% endif %} · {{ patient.get_sex_display }}</p></div>
+    <div>{% if patient.is_demo %}<span class="demo-badge">DEMO DATA — FICTIONAL</span>{% endif %}<p class="eyebrow">{{ patient.patient_number }}</p><h1>{{ patient.first_name }} {{ patient.last_name }}</h1></div>
     <div class="button-row">
       <a class="button secondary" href="{% url 'patient_edit' patient.pk %}">Edit details</a>
       <a class="button" href="{% url 'lab_comparison' patient.pk %}">Lab results</a>
       <a class="button primary" href="{% url 'encounter_create' patient.pk %}">Record visit</a>
     </div>
+    {% if patient.is_demo %}<div class="demo-warning">Fictional training record. Not a real person, diagnosis, lab result, or prescription. Do not use for medical decisions.</div>{% endif %}
   </div>
-  <section class="panel">
-    <div class="section-heading"><h2>Patient details</h2></div>
-    <dl class="detail-grid">
-      <div><dt>Date of birth</dt><dd>{{ patient.date_of_birth|default:"—" }}</dd></div>
-      <div><dt>Age</dt><dd>{% if patient.age != None %}{{ patient.age }} years{% else %}—{% endif %}</dd></div>
-      <div><dt>Father / guardian</dt><dd>{{ patient.father_name|default:"—" }}</dd></div>
-      <div><dt>Phone</dt><dd>{{ patient.phone|default:"—" }}</dd></div>
-      <div><dt>Email</dt><dd>{{ patient.email|default:"—" }}</dd></div>
-      <div class="wide"><dt>Emergency contact person</dt><dd>{{ patient.emergency_contact|default:"—" }}</dd></div>
-      <div class="wide"><dt>Address</dt><dd>{{ patient.address|linebreaksbr|default:"—" }}</dd></div>
-      <div class="wide"><dt>Notes</dt><dd>{{ patient.notes|linebreaksbr|default:"—" }}</dd></div>
-      <div><dt>Registered</dt><dd>{{ patient.created_at|date:"Y-m-d H:i" }}{% if patient.created_by %} by {{ patient.created_by.get_username }}{% endif %}</dd></div>
-      <div><dt>Last updated</dt><dd>{{ patient.updated_at|date:"Y-m-d H:i" }}{% if patient.updated_by %} by {{ patient.updated_by.get_username }}{% endif %}</dd></div>
-    </dl>
+  <section class="panel patient-summary-panel" aria-label="Patient information">
+    <div class="patient-summary">
+      <span aria-label="Date of birth and age">{{ patient.date_of_birth|default:"DOB —" }} · {% if patient.age != None %}<strong>{{ patient.age }} years</strong>{% else %}Age —{% endif %}</span>
+      <span aria-label="Sex">{{ patient.get_sex_display }}</span>
+      <span aria-label="Patient branch">{{ patient.get_branch_display|default:"Branch unassigned" }}</span>
+      <span aria-label="Father or guardian">{{ patient.father_name|default:"—" }}</span>
+      <span aria-label="Phone">{{ patient.phone|default:"—" }}</span>
+      <strong aria-label="Emergency contact">{{ patient.emergency_contact|default:"—" }}</strong>
+      {% if patient.address %}<span class="summary-wide" aria-label="Address">{{ patient.address|linebreaksbr }}</span>{% endif %}
+      {% if patient.notes %}<span class="summary-wide" aria-label="Patient notes">{{ patient.notes|linebreaksbr }}</span>{% endif %}
+    </div>
   </section>
+  {% if patient.weight_kg or patient.height_cm or patient.systolic_bp or patient.diastolic_bp or patient.pulse_rate or patient.temperature_c or patient.respiratory_rate or patient.oxygen_saturation != None %}
+    <section class="panel vital-panel" aria-label="Measurements at registration">
+      <h2>Measurements at registration</h2>
+      <div class="vital-signs">
+        {% if patient.weight_kg %}<span aria-label="Weight"><small>Weight</small><strong>{{ patient.weight_kg }} kg</strong></span>{% endif %}
+        {% if patient.height_cm %}<span aria-label="Height"><small>Height</small><strong>{{ patient.height_cm }} cm</strong></span>{% endif %}
+        {% if patient.systolic_bp %}<span aria-label="Blood pressure"><small>Blood pressure</small><strong>{{ patient.systolic_bp }}{% if patient.diastolic_bp %}/{{ patient.diastolic_bp }}{% endif %} mmHg</strong></span>{% elif patient.diastolic_bp %}<span aria-label="Diastolic blood pressure"><small>Diastolic BP</small><strong>{{ patient.diastolic_bp }} mmHg</strong></span>{% endif %}
+        {% if patient.pulse_rate %}<span aria-label="Pulse rate"><small>Pulse</small><strong>{{ patient.pulse_rate }} bpm</strong></span>{% endif %}
+        {% if patient.temperature_c %}<span aria-label="Temperature"><small>Temperature</small><strong>{{ patient.temperature_c }} °C</strong></span>{% endif %}
+        {% if patient.respiratory_rate %}<span aria-label="Respiratory rate"><small>Respiratory rate</small><strong>{{ patient.respiratory_rate }} /min</strong></span>{% endif %}
+        {% if patient.oxygen_saturation != None %}<span aria-label="Oxygen saturation"><small>SpO₂</small><strong>{{ patient.oxygen_saturation }}%</strong></span>{% endif %}
+        {% if patient.bmi %}<span aria-label="Calculated body mass index"><small>BMI (calculated)</small><strong>{{ patient.bmi }}</strong></span>{% endif %}
+      </div>
+    </section>
+  {% endif %}
   <section class="panel">
     <div class="section-heading"><h2>Visit history</h2><a href="{% url 'encounter_create' patient.pk %}">Add visit</a></div>
     {% if encounters %}
       <div class="timeline">{% for visit in encounters %}
         <article class="visit">
-          <div class="visit-heading"><h3>{{ visit.visit_date }}</h3><a href="{% url 'encounter_edit' patient.pk visit.pk %}">Edit visit</a></div>
-          <p class="muted">Interviewing doctor: {{ visit.clinician.display_name }} · Entered by {{ visit.created_by.get_username }} · Last updated {{ visit.updated_at|date:"Y-m-d H:i" }} by {{ visit.updated_by.get_username }}</p>
-          {% if visit.complaints %}<h4>Complaints</h4><p>{{ visit.complaints|linebreaksbr }}</p>{% endif %}
-          {% if visit.findings %}<h4>Findings</h4><p>{{ visit.findings|linebreaksbr }}</p>{% endif %}
-          {% if visit.assessment %}<h4>Assessment</h4><p>{{ visit.assessment|linebreaksbr }}</p>{% endif %}
-          {% if visit.treatment_changes %}<h4>Treatment / changes</h4><p>{{ visit.treatment_changes|linebreaksbr }}</p>{% endif %}
+          <div class="visit-heading">
+            <h3>{{ visit.visit_date }} <span class="visit-clinician">{{ visit.clinician.display_name }}</span> <span class="visit-branch" aria-label="Visit branch">{{ visit.get_branch_display|default:"Branch unassigned" }}</span></h3>
+            <div class="button-row">
+              <a class="button secondary" href="{% url 'encounter_print' patient.pk visit.pk %}" target="_blank" rel="noopener">Print visit</a>
+              {% if visit.visit_date >= today or can_edit_past_visits %}
+                <a href="{% url 'encounter_edit' patient.pk visit.pk %}">Edit visit</a>
+              {% else %}
+                <span class="muted">Past visit — system administrator edits only</span>
+              {% endif %}
+            </div>
+          </div>
+          <p class="muted">Recorded <strong>{{ visit.created_at|date:"Y-m-d H:i:s" }}</strong> by {{ visit.created_by.get_username }} · Last updated {{ visit.updated_at|date:"Y-m-d H:i:s" }} by {{ visit.updated_by.get_username }}</p>
+          <div class="visit-notes-grid">
+            {% if visit.complaints %}<section class="visit-note"><h4>Complaints</h4><p>{{ visit.complaints|linebreaksbr }}</p></section>{% endif %}
+            {% if visit.findings %}<section class="visit-note"><h4>Findings</h4><p>{{ visit.findings|linebreaksbr }}</p></section>{% endif %}
+            {% if visit.assessment %}<section class="visit-note"><h4>Assessment</h4><p>{{ visit.assessment|linebreaksbr }}</p></section>{% endif %}
+            {% if visit.treatment_changes %}<section class="visit-note"><h4>Treatment / changes</h4><p>{{ visit.treatment_changes|linebreaksbr }}</p></section>{% endif %}
+            {% if visit.plan %}<section class="visit-note"><h4>Plan</h4><p>{{ visit.plan|linebreaksbr }}</p></section>{% endif %}
+          </div>
+          {% if visit.weight_kg or visit.height_cm or visit.systolic_bp or visit.diastolic_bp or visit.pulse_rate or visit.temperature_c or visit.respiratory_rate or visit.oxygen_saturation != None %}
+            <section class="vital-panel" aria-label="Measurements for this visit">
+              <h4>Visit measurements</h4>
+              <div class="vital-signs">
+                {% if visit.weight_kg %}<span aria-label="Weight"><small>Weight</small><strong>{{ visit.weight_kg }} kg</strong></span>{% endif %}
+                {% if visit.height_cm %}<span aria-label="Height"><small>Height</small><strong>{{ visit.height_cm }} cm</strong></span>{% endif %}
+                {% if visit.systolic_bp %}<span aria-label="Blood pressure"><small>Blood pressure</small><strong>{{ visit.systolic_bp }}{% if visit.diastolic_bp %}/{{ visit.diastolic_bp }}{% endif %} mmHg</strong></span>{% elif visit.diastolic_bp %}<span aria-label="Diastolic blood pressure"><small>Diastolic BP</small><strong>{{ visit.diastolic_bp }} mmHg</strong></span>{% endif %}
+                {% if visit.pulse_rate %}<span aria-label="Pulse rate"><small>Pulse</small><strong>{{ visit.pulse_rate }} bpm</strong></span>{% endif %}
+                {% if visit.temperature_c %}<span aria-label="Temperature"><small>Temperature</small><strong>{{ visit.temperature_c }} °C</strong></span>{% endif %}
+                {% if visit.respiratory_rate %}<span aria-label="Respiratory rate"><small>Respiratory rate</small><strong>{{ visit.respiratory_rate }} /min</strong></span>{% endif %}
+                {% if visit.oxygen_saturation != None %}<span aria-label="Oxygen saturation"><small>SpO₂</small><strong>{{ visit.oxygen_saturation }}%</strong></span>{% endif %}
+                {% if visit.bmi %}<span aria-label="Calculated body mass index"><small>BMI (calculated)</small><strong>{{ visit.bmi }}</strong></span>{% endif %}
+              </div>
+            </section>
+          {% endif %}
           {% if visit.medications.all %}
             <h4>Medicines</h4>
             <div class="table-wrap"><table class="medicine-table">
@@ -44,7 +85,6 @@
               {% endfor %}</tbody>
             </table></div>
           {% endif %}
-          {% if visit.plan %}<h4>Plan</h4><p>{{ visit.plan|linebreaksbr }}</p>{% endif %}
           {% if visit.next_lab_check %}<p class="badge">Next lab check: {{ visit.next_lab_check }}</p>{% endif %}
         </article>
       {% endfor %}</div>

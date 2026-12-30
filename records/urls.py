@@ -4,6 +4,10 @@ from . import views
 
 urlpatterns = [
     path("", views.dashboard, name="dashboard"),
+    path("doctors/", views.doctor_list, name="doctor_list"),
+    path("doctors/new/", views.doctor_create, name="doctor_create"),
+    path("doctors/<int:pk>/edit/", views.doctor_edit, name="doctor_edit"),
+    path("account/profile/", views.account_profile, name="account_profile"),
     path("patients/", views.patient_list, name="patient_list"),
     path("patients/new/", views.patient_create, name="patient_create"),
     path("patients/<int:pk>/", views.patient_detail, name="patient_detail"),
@@ -17,6 +21,11 @@ urlpatterns = [
         "patients/<int:patient_pk>/encounters/<int:pk>/edit/",
         views.encounter_edit,
         name="encounter_edit",
+    ),
+    path(
+        "patients/<int:patient_pk>/encounters/<int:pk>/print/",
+        views.encounter_print,
+        name="encounter_print",
     ),
     path("patients/<int:pk>/labs/", views.lab_comparison, name="lab_comparison"),
     path(

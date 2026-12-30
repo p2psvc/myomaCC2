@@ -4,25 +4,36 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}Patient History{% endblock %}</title>
+  <title>{% block title %}Patient History{% endblock %} · မြို့မကျောင်း အာစရိယ စောင့်ရှောက်ရေး Charity Clinic</title>
+  <script>
+    (() => {
+      const savedTheme = localStorage.getItem("myoma-clinic-theme");
+      if (savedTheme === "light" || savedTheme === "dark") {
+        document.documentElement.dataset.theme = savedTheme;
+      }
+    })();
+  </script>
   <link rel="stylesheet" href="{% static 'records/app.css' %}">
 </head>
 <body>
   <header class="topbar">
-    <a class="brand" href="{% url 'dashboard' %}">Patient History</a>
+    <a class="brand" href="{% url 'dashboard' %}">မြို့မကျောင်း အာစရိယ စောင့်ရှောက်ရေး Charity Clinic</a>
     {% if request.user.is_authenticated %}
       <nav aria-label="Main navigation">
         <a href="{% url 'patient_list' %}">Patients</a>
         <a href="{% url 'patient_create' %}">Register patient</a>
+        <a href="{% url 'doctor_list' %}">Doctors</a>
       </nav>
       <div class="user-menu">
         <span>{{ request.user.get_username }}</span>
+        <a href="{% url 'account_profile' %}">My account</a>
         <form method="post" action="{% url 'logout' %}">
           {% csrf_token %}
           <button class="link-button" type="submit">Sign out</button>
         </form>
       </div>
     {% endif %}
+    <button class="theme-toggle" type="button" data-theme-toggle aria-pressed="false" aria-label="Switch to dark mode">Dark mode</button>
   </header>
   <main class="container">
     {% if messages %}
@@ -34,6 +45,8 @@
     {% endif %}
     {% block content %}{% endblock %}
   </main>
-  <footer class="footer">Development prototype · Do not enter real patient data</footer>
+  <footer class="footer">MyoMa TeacherS Care Charity Clinic v1.2.4 by DrAMZ</footer>
+  <script src="{% static 'records/theme.js' %}" defer></script>
+  {% block scripts %}{% endblock %}
 </body>
 </html>

@@ -1,36 +1,45 @@
 {% extends "base.html" %}
-{% block title %}Dashboard · Patient History{% endblock %}
+{% block title %}Dashboard{% endblock %}
 {% block content %}
   <div class="page-heading">
     <div><p class="eyebrow">CLINIC OVERVIEW</p><h1>Dashboard</h1></div>
     <a class="button primary" href="{% url 'patient_create' %}">Register patient</a>
   </div>
-  <section class="stat-card"><span class="muted">Registered patients</span><strong>{{ patient_count }}</strong></section>
-  <section class="panel">
-    <div class="section-heading"><h2>Upcoming lab checks</h2><a href="{% url 'patient_list' %}">All patients</a></div>
-    {% if upcoming_checks %}
-      <div class="table-wrap"><table>
-        <thead><tr><th>Date</th><th>Patient</th><th>Plan</th></tr></thead>
-        <tbody>{% for visit in upcoming_checks %}
-          <tr>
-            <td>{{ visit.next_lab_check }}</td>
-            <td><a href="{% url 'patient_detail' visit.patient_id %}">{{ visit.patient.last_name }}, {{ visit.patient.first_name }}</a></td>
-            <td>{{ visit.plan|default:"Lab follow-up" }}</td>
-          </tr>
-        {% endfor %}</tbody>
-      </table></div>
-    {% else %}<p class="empty">No upcoming lab checks recorded.</p>{% endif %}
-  </section>
-  <section class="panel">
-    <div class="section-heading"><h2>Recently registered</h2><a href="{% url 'patient_list' %}">Browse patients</a></div>
-    {% if recent_patients %}
-      <div class="patient-grid">{% for patient in recent_patients %}
-        <a class="patient-card" href="{% url 'patient_detail' patient.pk %}">
-          <span class="patient-number">{{ patient.patient_number }}</span>
-          <strong>{{ patient.last_name }}, {{ patient.first_name }}</strong>
-          <span class="muted">{% if patient.age != None %}Age {{ patient.age }}{% else %}Age not recorded{% endif %} · {{ patient.get_sex_display }}</span>
-        </a>
-      {% endfor %}</div>
-    {% else %}<p class="empty">No patients yet. Register a patient to begin.</p>{% endif %}
-  </section>
+  <div class="dashboard-layout">
+    <div class="dashboard-main">
+      <section class="stat-card"><span class="muted">Registered patients</span><strong>{{ patient_count }}</strong></section>
+      <section class="panel">
+        <div class="section-heading"><h2>Upcoming lab checks</h2><a href="{% url 'patient_list' %}">All patients</a></div>
+        {% if upcoming_checks %}
+          <div class="table-wrap"><table>
+            <thead><tr><th>Date</th><th>Patient</th><th>Plan</th></tr></thead>
+            <tbody>{% for visit in upcoming_checks %}
+              <tr>
+                <td>{{ visit.next_lab_check }}</td>
+                <td><a href="{% url 'patient_detail' visit.patient_id %}">{{ visit.patient.last_name }}, {{ visit.patient.first_name }}</a></td>
+                <td>{{ visit.plan|default:"Lab follow-up" }}</td>
+              </tr>
+            {% endfor %}</tbody>
+          </table></div>
+        {% else %}<p class="empty">No upcoming lab checks recorded.</p>{% endif %}
+      </section>
+      <section class="panel">
+        <div class="section-heading"><h2>Recently registered</h2><a href="{% url 'patient_list' %}">Browse patients</a></div>
+        {% if recent_patients %}
+          <div class="patient-grid">{% for patient in recent_patients %}
+            <a class="patient-card" href="{% url 'patient_detail' patient.pk %}">
+              <span class="patient-number">{{ patient.patient_number }}{% if patient.is_demo %} · DEMO{% endif %}</span>
+              <strong>{{ patient.last_name }}, {{ patient.first_name }}</strong>
+              <span class="muted">{% if patient.age != None %}Age {{ patient.age }}{% else %}Age not recorded{% endif %} · {{ patient.get_sex_display }}</span>
+            </a>
+          {% endfor %}</div>
+        {% else %}<p class="empty">No patients yet. Register a patient to begin.</p>{% endif %}
+      </section>
+    </div>
+    <aside class="panel dashboard-about" aria-labelledby="clinic-about">
+      <p class="eyebrow">ABOUT</p>
+      <h2 id="clinic-about">မြို့မကျောင်း အာစရိယ စောင့်ရှောက်ရေး Charity Clinic</h2>
+      <p class="muted">Patient registration, visit history, treatment notes, and laboratory follow-up for the clinic.</p>
+    </aside>
+  </div>
 {% endblock %}

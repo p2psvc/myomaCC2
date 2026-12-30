@@ -5,36 +5,62 @@
     <div><p class="eyebrow">PATIENT RECORDS</p><h1>Patients</h1></div>
     <a class="button primary" href="{% url 'patient_create' %}">Register patient</a>
   </div>
-  <form class="search-form" method="get">
-    <label class="sr-only" for="patient-search">Search by patient name, number, father or emergency contact, phone, or email</label>
-    <input id="patient-search" type="search" name="q" value="{{ query }}" placeholder="Name, patient number, father/contact, phone, or email">
-    <button class="button" type="submit">Search</button>
-    {% if query %}<a class="button secondary" href="{% url 'patient_list' %}">Clear</a>{% endif %}
-  </form>
+  <div class="patient-browser-tools">
+    <form class="search-form" method="get">
+      <label class="sr-only" for="patient-search">Search patients by first or last name</label>
+      <input id="patient-search" type="search" name="q" value="{{ query }}" placeholder="Patient name (e.g. Zaw Aung)">
+      <input type="hidden" name="per_page" value="{{ per_page }}">
+      <button class="button" type="submit">Search</button>
+      {% if query %}<a class="button secondary" href="{% url 'patient_list' %}">Clear</a>{% endif %}
+    </form>
+    <form class="page-size-form" method="get">
+      <input type="hidden" name="q" value="{{ query }}">
+      <label for="patient-page-size">Rows per page</label>
+      <select id="patient-page-size" name="per_page" onchange="this.form.submit()">
+        {% for option in per_page_options %}
+          <option value="{{ option }}"{% if option == per_page %} selected{% endif %}>{{ option }}</option>
+        {% endfor %}
+      </select>
+      <button class="button secondary page-size-submit" type="submit">Apply</button>
+    </form>
+  </div>
   <section class="panel">
     {% if patients %}
       <div class="table-wrap"><table>
-        <thead><tr><th>Patient number</th><th>Patient</th><th>Father / guardian</th><th>Emergency contact</th><th>Phone</th><th></th></tr></thead>
+        <thead><tr><th>Patient number</th><th>Patient</th><th>Branch</th><th>Father / guardian</th><th>Emergency contact</th><th>Phone</th><th></th></tr></thead>
         <tbody>{% for patient in patients %}
           <tr>
             <td>{{ patient.patient_number }}</td>
-            <td><a class="patient-result" href="{% url 'patient_detail' patient.pk %}"><strong>{{ patient.last_name }}, {{ patient.first_name }}</strong><span>{{ patient.date_of_birth|default:"DOB not recorded" }} · {% if patient.age != None %}Age {{ patient.age }}{% else %}Age —{% endif %}</span></a></td>
-            <td>{{ patient.father_name|default:"—" }}</td>
-            <td>{{ patient.emergency_contact|default:"—" }}</td>
+            <td><a class="patient-result" href="{% url 'patient_detail' patient.pk %}"><strong>{{ patient.first_name }} {{ patient.last_name }}{% if patient.is_demo %} <span class="demo-badge">DEMO</span>{% endif %}</strong><span>{{ patient.date_of_birth|default:"DOB not recorded" }} · {% if patient.age != None %}Age <strong>{{ patient.age }}</strong>{% else %}Age —{% endif %}</span></a></td>
+            <td>{{ patient.get_branch_display|default:"—" }}</td>
+            <td><strong>{{ patient.father_name|default:"—" }}</strong></td>
+            <td><strong>{{ patient.emergency_contact|default:"—" }}</strong></td>
             <td>{{ patient.phone|default:"—" }}</td>
             <td><a href="{% url 'patient_detail' patient.pk %}">Open</a></td>
           </tr>
         {% endfor %}</tbody>
       </table></div>
-      {% if page.paginator.num_pages > 1 %}
-        <div class="pagination">
-          <span>Page {{ page.number }} of {{ page.paginator.num_pages }} · {{ page.paginator.count }} patients</span>
-          <div>
-            {% if page.has_previous %}<a class="button secondary" href="?q={{ query|urlencode }}&page={{ page.previous_page_number }}">Previous</a>{% endif %}
-            {% if page.has_next %}<a class="button secondary" href="?q={{ query|urlencode }}&page={{ page.next_page_number }}">Next</a>{% endif %}
+      <nav class="pagination" aria-label="Patient pages">
+        <span class="pagination-summary">
+          Showing {{ page.start_index }}–{{ page.end_index }} of {{ page.paginator.count }}
+          patients · Page {{ page.number }} of {{ page.paginator.num_pages }}
+        </span>
+        {% if page.paginator.num_pages > 1 %}
+          <div class="pagination-controls">
+            {% if page.has_previous %}<a class="button secondary pager-wide" href="?q={{ query|urlencode }}&per_page={{ per_page }}&page=1" aria-label="First page">First</a><a class="button secondary pager-wide" href="?q={{ query|urlencode }}&per_page={{ per_page }}&page={{ page.previous_page_number }}">Previous</a>{% endif %}
+            {% if previous_page_group %}<a class="button secondary pager-wide" href="?q={{ query|urlencode }}&per_page={{ per_page }}&page={{ previous_page_group }}" aria-label="Previous 20 pages">−20</a>{% endif %}
+            {% for page_number in page_numbers %}
+              {% if page_number == page.number %}
+                <span class="button page-number current-page" aria-current="page">{{ page_number }}</span>
+              {% else %}
+                <a class="button secondary page-number" href="?q={{ query|urlencode }}&per_page={{ per_page }}&page={{ page_number }}">{{ page_number }}</a>
+              {% endif %}
+            {% endfor %}
+            {% if next_page_group %}<a class="button secondary pager-wide" href="?q={{ query|urlencode }}&per_page={{ per_page }}&page={{ next_page_group }}" aria-label="Next 20 pages">+20</a>{% endif %}
+            {% if page.has_next %}<a class="button secondary pager-wide" href="?q={{ query|urlencode }}&per_page={{ per_page }}&page={{ page.next_page_number }}">Next</a><a class="button secondary pager-wide" href="?q={{ query|urlencode }}&per_page={{ per_page }}&page={{ page.paginator.num_pages }}" aria-label="Last page">Last</a>{% endif %}
           </div>
-        </div>
-      {% endif %}
+        {% endif %}
+      </nav>
     {% else %}<p class="empty">{% if query %}No matching patients found.{% else %}No patients registered yet.{% endif %}</p>{% endif %}
   </section>
 {% endblock %}

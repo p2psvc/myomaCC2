@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}Visit {{ visit.visit_date }} · {{ patient.first_name }} {{ patient.last_name }}{% endblock %}
+{% block content %}
+  <article class="panel print-sheet">
+    <header>
+      <p class="eyebrow">MYOMA TEACHERS CARE CHARITY CLINIC</p>
+      <h1>{{ patient.first_name }} {{ patient.last_name }}</h1>
+      <p><strong>{{ visit.visit_date|date:"F j, Y" }}</strong> · {{ patient.patient_number }}</p>
+    </header>
+
+    {% if visit.complaints %}<section><h2>Complaints</h2><p>{{ visit.complaints|linebreaksbr }}</p></section>{% endif %}
+    {% if visit.findings %}<section><h2>Findings</h2><p>{{ visit.findings|linebreaksbr }}</p></section>{% endif %}
+    {% if visit.assessment %}<section><h2>Assessment</h2><p>{{ visit.assessment|linebreaksbr }}</p></section>{% endif %}
+    {% if visit.treatment_changes %}<section><h2>Treatment / changes</h2><p>{{ visit.treatment_changes|linebreaksbr }}</p></section>{% endif %}
+    {% if visit.weight_kg or visit.height_cm or visit.systolic_bp or visit.diastolic_bp or visit.pulse_rate or visit.temperature_c or visit.respiratory_rate or visit.oxygen_saturation != None %}
+      <section>
+        <h2>Visit measurements</h2>
+        <div class="vital-signs">
+          {% if visit.weight_kg %}<span><small>Weight</small><strong>{{ visit.weight_kg }} kg</strong></span>{% endif %}
+          {% if visit.height_cm %}<span><small>Height</small><strong>{{ visit.height_cm }} cm</strong></span>{% endif %}
+          {% if visit.systolic_bp %}<span><small>Blood pressure</small><strong>{{ visit.systolic_bp }}{% if visit.diastolic_bp %}/{{ visit.diastolic_bp }}{% endif %} mmHg</strong></span>{% elif visit.diastolic_bp %}<span><small>Diastolic BP</small><strong>{{ visit.diastolic_bp }} mmHg</strong></span>{% endif %}
+          {% if visit.pulse_rate %}<span><small>Pulse</small><strong>{{ visit.pulse_rate }} bpm</strong></span>{% endif %}
+          {% if visit.temperature_c %}<span><small>Temperature</small><strong>{{ visit.temperature_c }} °C</strong></span>{% endif %}
+          {% if visit.respiratory_rate %}<span><small>Respiratory rate</small><strong>{{ visit.respiratory_rate }} /min</strong></span>{% endif %}
+          {% if visit.oxygen_saturation != None %}<span><small>SpO₂</small><strong>{{ visit.oxygen_saturation }}%</strong></span>{% endif %}
+          {% if visit.bmi %}<span><small>BMI (calculated)</small><strong>{{ visit.bmi }}</strong></span>{% endif %}
+        </div>
+      </section>
+    {% endif %}
+    {% if visit.medications.all %}
+      <section>
+        <h2>Medicines</h2>
+        <div class="table-wrap"><table class="medicine-table">
+          <thead><tr><th>Medicine</th><th>Dose</th><th>Route</th><th>Frequency</th><th>Duration</th><th>Instructions</th></tr></thead>
+          <tbody>{% for medicine in visit.medications.all %}
+            <tr><th scope="row">{{ medicine.name }}</th><td>{{ medicine.dose|default:"—" }}</td><td>{{ medicine.route|default:"—" }}</td><td>{{ medicine.frequency|default:"—" }}</td><td>{{ medicine.duration|default:"—" }}</td><td>{{ medicine.instructions|default:"—" }}</td></tr>
+          {% endfor %}</tbody>
+        </table></div>
+      </section>
+    {% endif %}
+    {% if visit.next_lab_check %}<p><strong>Next lab check:</strong> {{ visit.next_lab_check|date:"F j, Y" }}</p>{% endif %}
+    {% if visit.plan %}<section><h2>Plan / special notes</h2><p>{{ visit.plan|linebreaksbr }}</p></section>{% endif %}
+
+    <div class="button-row no-print">
+      <button class="button primary" type="button" onclick="window.print()">Print</button>
+      <a class="button secondary" href="{% url 'patient_detail' patient.pk %}">Back to patient record</a>
+    </div>
+  </article>
+{% endblock %}
+{% block scripts %}
+  <script>window.addEventListener("load", () => window.print());</script>
+{% endblock %}

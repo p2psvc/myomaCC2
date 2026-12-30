@@ -2,9 +2,10 @@
 {% block title %}Lab results · {{ patient.patient_number }}{% endblock %}
 {% block content %}
   <div class="page-heading">
-    <div><p class="eyebrow">{{ patient.patient_number }} · {{ patient.last_name }}, {{ patient.first_name }}</p><h1>Lab results</h1></div>
+    <div>{% if patient.is_demo %}<span class="demo-badge">DEMO DATA — FICTIONAL</span>{% endif %}<p class="eyebrow">{{ patient.patient_number }} · {{ patient.last_name }}, {{ patient.first_name }}</p><h1>Lab results</h1></div>
     <a href="{% url 'patient_detail' patient.pk %}">Back to patient</a>
   </div>
+  {% if patient.is_demo %}<div class="demo-warning">Fictional lab rows are placeholders, not test results or clinical ranges. Do not use for medical decisions.</div>{% endif %}
   <section class="panel">
     <div class="section-heading"><div><h2>Upload a lab file</h2><p class="muted">Images and PDFs are stored as attachments. CSV/XLSX files are imported into the comparison table and kept as attachments.</p></div></div>
     <form class="upload-form" method="post" enctype="multipart/form-data" action="{% url 'lab_upload' patient.pk %}">

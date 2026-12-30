@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}My account · MyoMa TeacherS Care Charity Clinic{% endblock %}
+{% block content %}
+  <div class="page-heading">
+    <div><p class="eyebrow">{{ request.user.get_username }}</p><h1>My account</h1></div>
+  </div>
+  <section class="panel">
+    <h2>Staff profile</h2>
+    <p class="muted">You may update your display name. Your clinic role and login username are managed by a clinic administrator.</p>
+    <form method="post">
+      {% csrf_token %}
+      {% for field in form %}
+        <div class="field account-field">
+          <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+          {{ field }}
+          {% for error in field.errors %}<span class="error">{{ error }}</span>{% endfor %}
+        </div>
+      {% endfor %}
+      <div class="form-actions"><button class="button primary" type="submit">Save display name</button></div>
+    </form>
+  </section>
+  <section class="panel">
+    <h2>Password</h2>
+    <p class="muted">Change your own password. Django validates and hashes the new password; the plaintext password is never stored.</p>
+    <a class="button" href="{% url 'password_change' %}">Change password</a>
+  </section>
+{% endblock %}

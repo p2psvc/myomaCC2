@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}{{ heading }} · MyoMa TeacherS Care Charity Clinic{% endblock %}
+{% block content %}
+  <div class="page-heading">
+    <div><p class="eyebrow">DOCTOR ACCOUNT</p><h1>{{ heading }}</h1></div>
+    <a href="{% url 'doctor_list' %}">Back to doctors</a>
+  </div>
+  {% if not is_new %}
+    <section class="panel">
+      <p class="muted">Login username: <strong>{{ doctor.user.get_username }}</strong>. Usernames cannot be changed here. Deactivating a doctor disables this login and removes the doctor from new visit selection. Historical visits remain attributed to this profile. Account currently: <strong>{{ doctor.login_status }}</strong>.</p>
+    </section>
+  {% endif %}
+  <form method="post">
+    {% csrf_token %}
+    <section class="panel account-panel">
+      {% if form.non_field_errors %}<div class="error">{{ form.non_field_errors }}</div>{% endif %}
+      <div class="form-grid">
+        {% for field in form %}
+          <div class="field {% if field.name == 'active' %}wide{% endif %}">
+            {% if field.field.widget.input_type == "checkbox" %}
+              <label>{{ field }} {{ field.label }}</label>
+            {% else %}
+              <label for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %} <span class="required">*</span>{% endif %}</label>
+              {{ field }}
+            {% endif %}
+            {% for error in field.errors %}<span class="error">{{ error }}</span>{% endfor %}
+            {% if field.help_text %}<span class="help">{{ field.help_text }}</span>{% endif %}
+          </div>
+        {% endfor %}
+      </div>
+      {% if is_new %}
+        <p class="help">For a new username, enter an initial password. To use an existing login with no doctor profile, enter its username and leave both password fields blank to keep its password; you may optionally set a replacement password. Linking an existing admin/staff account removes its admin access. Never share one login between people.</p>
+      {% else %}
+        <p class="help">Leave both password fields empty to keep the current password. The new password will not be displayed after saving.</p>
+      {% endif %}
+      <div class="form-actions">
+        <button class="button primary" type="submit">{% if is_new %}Create doctor login{% else %}Save doctor{% endif %}</button>
+        <a class="button secondary" href="{% url 'doctor_list' %}">Cancel</a>
+      </div>
+    </section>
+  </form>
+{% endblock %}

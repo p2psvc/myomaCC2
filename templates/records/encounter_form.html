@@ -2,9 +2,10 @@
 {% block title %}{{ heading }} · Patient History{% endblock %}
 {% block content %}
   <div class="page-heading">
-    <div><p class="eyebrow">{{ patient.patient_number }} · {{ patient.last_name }}, {{ patient.first_name }}</p><h1>{{ heading }}</h1></div>
+    <div>{% if patient.is_demo %}<span class="demo-badge">DEMO DATA — FICTIONAL</span>{% endif %}<p class="eyebrow">{{ patient.patient_number }} · {{ patient.last_name }}, {{ patient.first_name }}</p><h1>{{ heading }}</h1></div>
     <a href="{% url 'patient_detail' patient.pk %}">Back to record</a>
   </div>
+  {% if patient.is_demo %}<div class="demo-warning">Fictional training record. Example conditions, treatments, and medicines are not clinical advice or real prescriptions.</div>{% endif %}
   <form method="post">
     {% csrf_token %}
     <section class="panel">
@@ -13,13 +14,59 @@
         <p class="error">No active doctor profiles are configured. Ask a clinic administrator to add a doctor profile before recording visits.</p>
       {% endif %}
       {% if form.non_field_errors %}<div class="error">{{ form.non_field_errors }}</div>{% endif %}
+      <div class="visit-attribution">
+        <div class="field">
+          <span class="field-label">{% if heading == "Edit visit" %}Interviewing doctor (read-only){% elif clinician_locked %}Signed-in doctor (read-only){% else %}Interviewing doctor{% endif %}</span>
+          {% if clinician_locked %}
+            <input type="text" value="{{ recording_profile.display_name }}" readonly aria-readonly="true">
+          {% endif %}
+        </div>
+        <div class="field">
+          <span class="field-label">{% if heading == "Edit visit" %}Recorded at (read-only){% else %}Recording time (preview){% endif %}</span>
+          {% if heading == "Edit visit" %}
+            <input type="text" value="{{ form.instance.created_at|date:'Y-m-d H:i:s T' }}" readonly aria-readonly="true">
+          {% else %}
+            <input type="text" value="{{ recording_time|date:'Y-m-d H:i:s T' }}" readonly aria-readonly="true">
+            <span class="help">The actual recorded time is saved by the server when you save this visit.</span>
+          {% endif %}
+        </div>
+        {% if heading == "Edit visit" %}
+          <div class="field">
+            <span class="field-label">Last updated (read-only)</span>
+            <input type="text" value="{{ form.instance.updated_at|date:'Y-m-d H:i:s T' }}" readonly aria-readonly="true">
+          </div>
+        {% endif %}
+      </div>
       <div class="form-grid compact-grid visit-grid">
         {% for field in form %}
-          <div class="field {% if field.name != 'visit_date' and field.name != 'next_lab_check' and field.name != 'clinician' %}wide{% endif %}">
+          {% if field.name != "clinician" and field.name not in vital_sign_fields %}
+          <div class="field {% if field.name != 'visit_date' and field.name != 'branch' and field.name != 'next_lab_check' %}wide{% endif %}">
             <label for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %} <span class="required">*</span>{% endif %}</label>
             {{ field }}
             {% for error in field.errors %}<span class="error">{{ error }}</span>{% endfor %}
           </div>
+          {% elif not clinician_locked %}
+          <div class="field">
+            <label for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %} <span class="required">*</span>{% endif %}</label>
+            {{ field }}
+            {% for error in field.errors %}<span class="error">{{ error }}</span>{% endfor %}
+          </div>
+          {% endif %}
+        {% endfor %}
+      </div>
+    </section>
+    <section class="panel">
+      <h2>Visit measurements <span class="muted">(optional)</span></h2>
+      <p class="help">Record only measurements taken for this visit. Leave unmeasured values blank.</p>
+      <div class="form-grid compact-grid">
+        {% for field in form %}
+          {% if field.name in vital_sign_fields %}
+            <div class="field">
+              <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+              {{ field }}
+              {% for error in field.errors %}<span class="error">{{ error }}</span>{% endfor %}
+            </div>
+          {% endif %}
         {% endfor %}
       </div>
     </section>

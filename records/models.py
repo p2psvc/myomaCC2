@@ -1,17 +1,117 @@
 import uuid
+from decimal import Decimal
 
 from django.conf import settings
+from django.core.exceptions import ValidationError
 from django.db import models
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.utils import timezone
 
 
+class ClinicBranch(models.TextChoices):
+    MYOMA = "MyoMa", "MyoMa"
+    TRSD = "TRSD", "TRSD"
+    SPTT = "SPTT", "SPTT"
+    MTA = "MTA", "MTA"
+    YZN = "YZN", "YZN"
+    TPH = "TPH", "TPH"
+    TSP1 = "TSP1", "TSP1"
+    TSP2 = "TSP2", "TSP2"
+    NOGH = "NOGH", "NOGH"
+    TGH = "TGH", "TGH"
+    JICA = "JICA", "JICA"
+    YGH = "YGH", "YGH"
+    ISH = "ISH", "ISH"
+
+
 def new_patient_number():
-    return f"PT-{uuid.uuid4().hex[:10].upper()}"
+    return f"TMP-{uuid.uuid4().hex[:20].upper()}"
 
 
 def private_upload_path(instance, filename):
     extension = filename.rsplit(".", 1)[-1].lower() if "." in filename else "bin"
     return f"patient-files/{instance.patient_id}/{uuid.uuid4().hex}.{extension}"
+
+
+class VitalSigns(models.Model):
+    weight_kg = models.DecimalField(
+        "Weight (kg)",
+        max_digits=6,
+        decimal_places=2,
+        null=True,
+        blank=True,
+        validators=[MinValueValidator(0.1), MaxValueValidator(500)],
+    )
+    height_cm = models.DecimalField(
+        "Height (cm)",
+        max_digits=5,
+        decimal_places=1,
+        null=True,
+        blank=True,
+        validators=[MinValueValidator(20), MaxValueValidator(250)],
+    )
+    systolic_bp = models.PositiveSmallIntegerField(
+        "Systolic blood pressure (mmHg)",
+        null=True,
+        blank=True,
+        validators=[MinValueValidator(20), MaxValueValidator(300)],
+    )
+    diastolic_bp = models.PositiveSmallIntegerField(
+        "Diastolic blood pressure (mmHg)",
+        null=True,
+        blank=True,
+        validators=[MinValueValidator(10), MaxValueValidator(200)],
+    )
+    pulse_rate = models.PositiveSmallIntegerField(
+        "Pulse rate (bpm)",
+        null=True,
+        blank=True,
+        validators=[MinValueValidator(1), MaxValueValidator(300)],
+    )
+    temperature_c = models.DecimalField(
+        "Temperature (°C)",
+        max_digits=4,
+        decimal_places=1,
+        null=True,
+        blank=True,
+        validators=[MinValueValidator(25), MaxValueValidator(45)],
+    )
+    respiratory_rate = models.PositiveSmallIntegerField(
+        "Respiratory rate (/min)",
+        null=True,
+        blank=True,
+        validators=[MinValueValidator(1), MaxValueValidator(100)],
+    )
+    oxygen_saturation = models.DecimalField(
+        "Oxygen saturation (%)",
+        max_digits=4,
+        decimal_places=1,
+        null=True,
+        blank=True,
+        validators=[MinValueValidator(0), MaxValueValidator(100)],
+    )
+
+    class Meta:
+        abstract = True
+
+    def clean(self):
+        super().clean()
+        systolic = self.systolic_bp
+        diastolic = self.diastolic_bp
+        if systolic is not None and diastolic is not None and systolic <= diastolic:
+            raise ValidationError(
+                {"diastolic_bp": "Diastolic pressure must be below systolic pressure."}
+            )
+
+    @property
+    def bmi(self):
+        if self.weight_kg is None or self.height_cm is None or self.height_cm <= 0:
+            return None
+        return (
+            self.weight_kg
+            * Decimal("10000")
+            / (self.height_cm * self.height_cm)
+        ).quantize(Decimal("0.1"))
 
 
 class StaffProfile(models.Model):
@@ -23,6 +123,7 @@ class StaffProfile(models.Model):
         settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="staff_profile"
     )
     display_name = models.CharField(max_length=160)
+    phone = models.CharField(max_length=40, blank=True)
     role = models.CharField(max_length=20, choices=Role.choices)
     active = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
@@ -34,8 +135,16 @@ class StaffProfile(models.Model):
     def __str__(self):
         return self.display_name
 
+    @property
+    def login_status(self):
+        if not self.active or not self.user.is_active:
+            return "Inactive"
+        if not self.user.has_usable_password():
+            return "Password not set"
+        return "Active"
 
-class Patient(models.Model):
+
+class Patient(VitalSigns):
     class Sex(models.TextChoices):
         FEMALE = "F", "Female"
         MALE = "M", "Male"
@@ -43,20 +152,26 @@ class Patient(models.Model):
         UNSPECIFIED = "U", "Prefer not to say"
 
     patient_number = models.CharField(
-        max_length=13, unique=True, default=new_patient_number, editable=False
+        max_length=24, unique=True, default=new_patient_number, editable=False
     )
     first_name = models.CharField(max_length=100)
     last_name = models.CharField(max_length=100)
+    branch = models.CharField(
+        max_length=8,
+        choices=ClinicBranch.choices,
+        default=ClinicBranch.MYOMA,
+    )
     date_of_birth = models.DateField(null=True, blank=True)
     father_name = models.CharField(max_length=200, blank=True)
     sex = models.CharField(
         max_length=1, choices=Sex.choices, default=Sex.UNSPECIFIED
     )
     phone = models.CharField(max_length=40, blank=True)
-    email = models.EmailField(blank=True)
+    email = models.EmailField(blank=True, null=True)
     address = models.TextField(blank=True)
     emergency_contact = models.CharField(max_length=200, blank=True)
     notes = models.TextField(blank=True)
+    is_demo = models.BooleanField(default=False, db_index=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
     created_by = models.ForeignKey(
@@ -80,6 +195,18 @@ class Patient(models.Model):
     def __str__(self):
         return f"{self.last_name}, {self.first_name} ({self.patient_number})"
 
+    def save(self, *args, **kwargs):
+        is_new = self._state.adding
+        if is_new:
+            self.patient_number = new_patient_number()
+        super().save(*args, **kwargs)
+        if is_new:
+            year = timezone.localtime(self.created_at).year
+            self.patient_number = f"MMC-{year}-{self.pk:06d}"
+            type(self).objects.filter(pk=self.pk).update(
+                patient_number=self.patient_number
+            )
+
     @property
     def age(self):
         if not self.date_of_birth:
@@ -97,11 +224,16 @@ class Patient(models.Model):
         )
 
 
-class Encounter(models.Model):
+class Encounter(VitalSigns):
     patient = models.ForeignKey(
         Patient, on_delete=models.CASCADE, related_name="encounters"
     )
     visit_date = models.DateField(default=timezone.localdate)
+    branch = models.CharField(
+        max_length=8,
+        choices=ClinicBranch.choices,
+        default=ClinicBranch.MYOMA,
+    )
     clinician = models.ForeignKey(
         StaffProfile, on_delete=models.PROTECT, related_name="encounters"
     )

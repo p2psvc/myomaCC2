@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Doctors · MyoMa TeacherS Care Charity Clinic{% endblock %}
+{% block content %}
+  <div class="page-heading">
+    <div><p class="eyebrow">CLINIC MASTER LIST</p><h1>Doctors</h1></div>
+    {% if is_admin %}<a class="button primary" href="{% url 'doctor_create' %}">Register doctor</a>{% endif %}
+  </div>
+  <section class="panel">
+    <p class="muted">Doctors have individual clinic logins. Only administrators can register accounts, edit profile details, set a new password, or deactivate access.</p>
+    {% if doctors %}
+      <div class="table-wrap"><table>
+        <thead><tr><th>Doctor</th><th>Phone</th><th>Account status</th>{% if is_admin %}<th>Login</th><th>Email</th><th></th>{% endif %}</tr></thead>
+        <tbody>{% for doctor in doctors %}
+          <tr>
+            <td><strong>{{ doctor.display_name }}</strong></td>
+            <td>{{ doctor.phone|default:"—" }}</td>
+            <td>{{ doctor.login_status }}</td>
+            {% if is_admin %}<td>{{ doctor.user.get_username }}</td><td>{{ doctor.user.email|default:"—" }}</td>{% endif %}
+            {% if is_admin %}<td><a href="{% url 'doctor_edit' doctor.pk %}">Edit</a></td>{% endif %}
+          </tr>
+        {% endfor %}</tbody>
+      </table></div>
+    {% else %}
+      <p class="empty">No doctor profiles are configured yet.</p>
+    {% endif %}
+  </section>
+  {% if is_admin and unlinked_users %}
+    <section class="panel">
+      <h2>Existing logins without a doctor profile</h2>
+      <p class="muted">These accounts can sign in but are not attached to a doctor record, so they cannot be attributed to visits. Link the correct account to a doctor below. Linking removes its admin privileges and enables doctor-level clinic access.</p>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Username</th><th>Login status</th><th>Admin access</th><th></th></tr></thead>
+        <tbody>{% for account in unlinked_users %}
+          <tr>
+            <td>{{ account.get_username }}</td>
+            <td>{% if not account.is_active %}Inactive{% elif not account.has_usable_password %}Password not set{% else %}Active{% endif %}</td>
+            <td>{% if account.is_superuser %}Superuser{% elif account.is_staff %}Staff{% else %}No{% endif %}</td>
+            <td><a href="{% url 'doctor_create' %}?username={{ account.get_username|urlencode }}">Register as doctor</a></td>
+          </tr>
+        {% endfor %}</tbody>
+      </table></div>
+    </section>
+  {% endif %}
+{% endblock %}

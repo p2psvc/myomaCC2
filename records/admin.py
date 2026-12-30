@@ -18,7 +18,8 @@ class MedicationInline(admin.TabularInline):
 
 @admin.register(Patient)
 class PatientAdmin(admin.ModelAdmin):
-    list_display = ("patient_number", "last_name", "first_name", "phone")
+    list_display = ("patient_number", "last_name", "first_name", "branch", "phone", "is_demo")
+    list_filter = ("branch", "is_demo")
     search_fields = ("patient_number", "first_name", "last_name", "phone")
     readonly_fields = (
         "patient_number",
@@ -26,6 +27,7 @@ class PatientAdmin(admin.ModelAdmin):
         "updated_at",
         "created_by",
         "updated_by",
+        "is_demo",
     )
 
     def save_model(self, request, obj, form, change):
@@ -49,8 +51,8 @@ class PatientAdmin(admin.ModelAdmin):
 
 @admin.register(Encounter)
 class EncounterAdmin(admin.ModelAdmin):
-    list_display = ("patient", "visit_date", "clinician", "next_lab_check")
-    list_filter = ("visit_date",)
+    list_display = ("patient", "visit_date", "branch", "clinician", "next_lab_check")
+    list_filter = ("branch", "visit_date")
     inlines = (MedicationInline,)
     readonly_fields = (
         "created_at",
@@ -86,7 +88,7 @@ class EncounterAdmin(admin.ModelAdmin):
 
 @admin.register(StaffProfile)
 class StaffProfileAdmin(admin.ModelAdmin):
-    list_display = ("display_name", "role", "user", "active")
+    list_display = ("display_name", "phone", "role", "user", "active")
     list_filter = ("role", "active")
     search_fields = ("display_name", "user__username", "user__email")
 
